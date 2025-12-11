@@ -20,3 +20,17 @@ logging.basicConfig(
     level=logging.INFO
 )
 logger = logging.getLogger(__name__)
+
+# Состояния для ConversationHandler
+SEARCH, SETTINGS, FEEDBACK = range(3)
+
+class ScoreFMBot:
+    def __init__(self):
+        self.app = None
+        self.data_analyzer = DataAnalyzer()
+        self.bot_name = Config.BOT_NAME
+        
+    async def start(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+        """Обработчик команды /start с брендированием ScoreFM"""
+        user = update.effective_user
+        message = update.message
