@@ -445,3 +445,174 @@ class ScoreFMBot:
                 f"Ошибка: {str(e)}",
                 parse_mode=ParseMode.HTML
             )
+
+    async def button_callback(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+        """Обработчик callback-запросов с брендированием"""
+        query = update.callback_query
+        await query.answer()
+        
+        data = query.data
+        
+        if data == 'refresh_status':
+            await self.status_command(query, context)
+            
+        elif data == 'new_search':
+            await query.message.reply_text(
+                f"🔍 <b>{self.bot_name} Новый поиск</b>\n\n"
+                "Введите название песни или исполнителя:",
+                parse_mode=ParseMode.HTML
+            )
+            
+        elif data == 'quick_search':
+            await query.message.reply_text(
+                f"🔍 <b>{self.bot_name} Быстрый поиск</b>\n\n"
+                "Введите название песни, исполнителя или альбома:",
+                parse_mode=ParseMode.HTML
+            )
+            
+        elif data == 'quick_charts':
+            await self.show_charts(update, context)
+            
+        elif data == 'quick_favorites':
+            await self.show_favorites(update, context)
+            
+        elif data == 'quick_analyze':
+            await self.analyze_command(update, context)
+            
+        elif data.startswith('details_'):
+            _, song_id, source = data.split('_', 2)
+            await self.show_song_details(query, song_id, source)
+            
+        else:
+            await query.message.reply_text(
+                f"⚙️ <b>{self.bot_name}</b>\n\n"
+                "Функция в разработке. Скоро будет доступна!",
+                parse_mode=ParseMode.HTML
+            )
+    
+    async def error_handler(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+        """Глобальный обработчик ошибок с брендированием"""
+        logger.error(f"Ошибка: {context.error}", exc_info=context.error)
+        
+        error_message = f"""
+❌ <b>{self.bot_name} Ошибка</b>
+
+Произошла ошибка при обработке вашего запроса.
+
+<b>Что делать:</b>
+1. Попробуйте выполнить запрос еще раз
+2. Проверьте правильность ввода данных
+3. Если ошибка повторяется - сообщите нам
+
+<b>Техническая информация:</b>
+<code>Ошибка: {type(context.error).__name__}</code>
+<code>Время: {datetime.now().strftime('%H:%M:%S')}</code>
+
+<i>Мы уже работаем над исправлением проблемы</i>
+"""
+        
+        try:
+            if update and update.effective_message:
+                await update.effective_message.reply_text(
+                    error_message,
+                    parse_mode=ParseMode.HTML
+                )
+        except:
+            pass
+    
+    def setup_handlers(self, application: Application):
+        """Настройка обработчиков команд для ScoreFM"""
+        
+        # ConversationHandler для поиска
+        search_conv = ConversationHandler(
+            entry_points=[CommandHandler('search', self.search_command)],
+            states={
+                SEARCH: [
+                    MessageHandler(filters.TEXT & ~filters.COMMAND, self.handle_search),
+                    CallbackQueryHandler(self.button_callback, pattern='^search_'),
+                    CallbackQueryHandler(self.button_callback, pattern='^cancel$')
+                ]
+            },
+            fallbacks=[CommandHandler('cancel', lambda u,c: ConversationHandler.END)]
+        )
+        
+        # Основные команды
+        application.add_handler(CommandHandler('start', self.start))
+        application.add_handler(CommandHandler('help', self.help_command))
+        application.add_handler(search_conv)
+        application.add_handler(CommandHandler('charts', self.show_charts))
+        application.add_handler(CommandHandler('favorites', self.show_favorites))
+        application.add_handler(CommandHandler('analyze', self.analyze_command))
+        application.add_handler(CommandHandler('status', self.status_command))
+        application.add_handler(CommandHandler('settings', self.settings_command))
+        
+        # Быстрый поиск по сообщению
+        application.add_handler(MessageHandler(
+            filters.TEXT & ~filters.COMMAND, 
+            self.handle_search
+        ))
+        
+        # Обработчики callback-запросов
+        application.add_handler(CallbackQueryHandler(self.button_callback))
+        
+        # Обработчик ошибок
+        application.add_error_handler(self.error_handler)
+    
+    async def run(self):
+        """Запуск бота ScoreFM"""
+        # Проверяем наличие токена
+        if not Config.TELEGRAM_TOKEN:
+            logger.error("TELEGRAM_TOKEN не найден! Проверьте файл .env")
+            return
+        
+        # Создаем Application
+        self.app = Application.builder().token(Config.TELEGRAM_TOKEN).build()
+        
+        # Настраиваем обработчики
+        self.setup_handlers(self.app)
+        
+        # Запускаем бота
+        logger.info(f"Бот {self.bot_name} (@{Config.BOT_USERNAME}) запускается...")
+        logger.info(f"Используется Genius API с токеном: {Config.GENIUS_ACCESS_TOKEN[:10]}...")
+        
+        try:
+            await self.app.initialize()
+            await self.app.start()
+            await self.app.updater.start_polling()
+            
+            logger.info(f"Бот {self.bot_name} успешно запущен!")
+            
+            # Бесконечный цикл
+            await asyncio.Event().wait()
+            
+        except Exception as e:
+            logger.error(f"Ошибка запуска бота: {e}")
+        finally:
+            await self.app.stop()
+            db.close()
+
+# Дополнительные методы, которые нужно добавить в класс Database
+def get_user_count(self):
+    cursor = self.conn.cursor()
+    cursor.execute('SELECT COUNT(*) FROM users')
+    return cursor.fetchone()[0]
+
+def get_total_searches(self):
+    cursor = self.conn.cursor()
+    cursor.execute('SELECT COUNT(*) FROM search_history')
+    return cursor.fetchone()[0]
+
+def get_total_favorites(self):
+    cursor = self.conn.cursor()
+    cursor.execute('SELECT COUNT(*) FROM favorites')
+    return cursor.fetchone()[0]
+
+# Добавляем методы в класс Database
+Database.get_user_count = get_user_count
+Database.get_total_searches = get_total_searches
+Database.get_total_favorites = get_total_favorites
+
+# Точка входа
+if __name__ == '__main__':
+    bot = ScoreFMBot()
+    asyncio.run(bot.run())   
