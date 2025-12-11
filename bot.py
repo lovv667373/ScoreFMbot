@@ -67,3 +67,31 @@ class ScoreFMBot:
 /help - Полная инструкция
 
 💡 <b>Совет:</b> Просто напишите название песни в чат для мгновенного поиска!
+
+<i>Версия: 1.0 | API: Genius</i>
+"""
+        
+        # Клавиатура с основными функциями
+        keyboard = [
+            [
+                InlineKeyboardButton("🔍 Быстрый поиск", callback_data='quick_search'),
+                InlineKeyboardButton("📊 Чарты", callback_data='quick_charts')
+            ],
+            [
+                InlineKeyboardButton("⭐ Избранное", callback_data='quick_favorites'),
+                InlineKeyboardButton("📈 Анализ", callback_data='quick_analyze')
+            ],
+            [
+                InlineKeyboardButton("⚙️ Настройки", callback_data='settings'),
+                InlineKeyboardButton("❓ Помощь", callback_data='help')
+            ]
+        ]
+        reply_markup = InlineKeyboardMarkup(keyboard)
+        
+        # Отправка приветственного сообщения
+        await message.reply_photo(
+            photo="https://img.icons8.com/color/192/000000/music-robot.png",
+            caption=welcome_text,
+            parse_mode=ParseMode.HTML,
+            reply_markup=reply_markup
+        )
