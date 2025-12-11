@@ -13,3 +13,10 @@ from config import Config
 from database import db
 from api_handler import api_handler
 from data_analysis import DataAnalyzer
+
+# Настройка логирования
+logging.basicConfig(
+    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
+    level=logging.INFO
+)
+logger = logging.getLogger(__name__)
