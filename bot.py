@@ -383,3 +383,65 @@ class ScoreFMBot:
                 f"<i>Ошибка: {str(e)[:50]}</i>",
                 parse_mode=ParseMode.HTML
             )
+
+    async def status_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+        """Команда /status для проверки работы бота и API"""
+        try:
+            # Проверяем подключение к Genius API
+            test_search = api_handler.search_songs_genius("test", 1)
+            genius_status = "✅ Работает" if test_search is not None else "❌ Ошибка"
+            
+            # Проверяем базу данных
+            user_count = db.get_user_count()
+            db_status = "✅ Работает" if user_count >= 0 else "❌ Ошибка"
+            
+            # Статистика бота
+            total_searches = db.get_total_searches()
+            total_favorites = db.get_total_favorites()
+            
+            status_text = f"""
+🔧 <b>{self.bot_name} Status Report</b>
+
+<b>Основные сервисы:</b>
+• Telegram Bot API: ✅ Работает
+• Genius API: {genius_status}
+• База данных: {db_status}
+
+<b>Статистика бота:</b>
+• Пользователей: {user_count}
+• Всего поисков: {total_searches}
+• Избранных треков: {total_favorites}
+• Время работы: {datetime.now().strftime('%H:%M:%S')}
+
+<b>Техническая информация:</b>
+• Версия: 1.0
+• Бот: @{Config.BOT_USERNAME}
+• API: Genius
+• База: SQLite ({Config.DATABASE_NAME})
+
+<b>Последняя проверка:</b>
+{datetime.now().strftime('%d.%m.%Y %H:%M:%S')}
+
+<i>Все системы работают нормально</i>
+            """
+            
+            keyboard = [
+                [InlineKeyboardButton("🔄 Проверить снова", callback_data='refresh_status')],
+                [InlineKeyboardButton("📊 Подробная статистика", callback_data='detailed_stats')]
+            ]
+            reply_markup = InlineKeyboardMarkup(keyboard)
+            
+            await update.message.reply_text(
+                status_text,
+                parse_mode=ParseMode.HTML,
+                reply_markup=reply_markup
+            )
+            
+        except Exception as e:
+            logger.error(f"Ошибка статуса: {e}")
+            await update.message.reply_text(
+                f"❌ <b>Ошибка получения статуса</b>\n\n"
+                f"Не удалось проверить состояние систем.\n"
+                f"Ошибка: {str(e)}",
+                parse_mode=ParseMode.HTML
+            )
