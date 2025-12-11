@@ -144,3 +144,21 @@ class ScoreFMBot:
 • База данных SQLite для сохранения настроек
 • Умный анализ музыкальных данных
 • Регулярные обновления чартов
+
+<i>Для связи: @scoreFMbot | GitHub: ScoreFMbot</i>
+"""
+        
+        keyboard = [
+            [InlineKeyboardButton("🔄 Обновить справку", callback_data='refresh_help')],
+            [InlineKeyboardButton("📱 Наш канал", url='https://t.me/scorefm_updates')],
+            [InlineKeyboardButton("🐛 Сообщить об ошибке", callback_data='report_bug')]
+        ]
+        reply_markup = InlineKeyboardMarkup(keyboard)
+        
+        await update.message.reply_text(
+            help_text,
+            parse_mode=ParseMode.HTML,
+            reply_markup=reply_markup,
+            disable_web_page_preview=True
+        )
+    
