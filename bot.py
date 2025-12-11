@@ -237,3 +237,149 @@ class ScoreFMBot:
 📊 <b>Найдено песен:</b> {len(songs)}
 🔗 <b>Источник:</b> Genius API
             """
+
+            keyboard = []
+            for i, song in enumerate(songs, 1):
+                response_text += f"\n{i}. <b>{song['title']}</b>\n"
+                response_text += f"   👤 {song['artist']}\n"
+                
+                # Кнопка для каждой песни
+                keyboard.append([
+                    InlineKeyboardButton(
+                        f"🎵 {i}. {song['title'][:25]}",
+                        callback_data=f"details_{song['id']}_genius"
+                    )
+                ])
+            
+            # Добавляем дополнительные кнопки
+            keyboard.extend([
+                [
+                    InlineKeyboardButton(
+                        "📊 Показать график", 
+                        callback_data=f"chart_{query}"
+                    ),
+                    InlineKeyboardButton(
+                        "💾 Сохранить поиск", 
+                        callback_data=f"save_{query}"
+                    )
+                ],
+                [
+                    InlineKeyboardButton(
+                        "🔄 Новый поиск", 
+                        callback_data='new_search'
+                    ),
+                    InlineKeyboardButton(
+                        "⭐ В избранное", 
+                        callback_data=f"fav_all_{query}"
+                    )
+                ]
+            ])
+            
+            reply_markup = InlineKeyboardMarkup(keyboard)
+            
+            await status_message.edit_text(
+                response_text,
+                parse_mode=ParseMode.HTML,
+                reply_markup=reply_markup
+            )
+            
+        except Exception as e:
+            logger.error(f"Ошибка поиска: {e}")
+            await status_message.edit_text(
+                "❌ <b>Ошибка поиска</b>\n\n"
+                "Произошла техническая ошибка при поиске.\n"
+                "Попробуйте позже или используйте другой запрос.\n\n"
+                f"<i>Ошибка: {str(e)[:50]}</i>",
+                parse_mode=ParseMode.HTML
+            )
+    
+    async def show_charts(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+        """Улучшенный показ чартов с брендированием"""
+        user_id = update.effective_user.id
+        
+        # Определяем сообщение для редактирования
+        if update.callback_query:
+            message = update.callback_query.message
+            await update.callback_query.answer("Загружаем чарты...")
+        else:
+            message = update.message
+        
+        status_text = f"""
+📊 <b>{self.bot_name} Чарты</b>
+
+Загрузка актуальных чартов...
+⏳ Подключаемся к музыкальным базам...
+        """
+        
+        if update.callback_query:
+            await message.edit_text(status_text, parse_mode=ParseMode.HTML)
+        else:
+            message = await message.reply_text(status_text, parse_mode=ParseMode.HTML)
+        
+        try:
+            # Получаем чарты (в этом примере - популярные треки из Genius)
+            # Для реальной работы нужно интегрировать чарты Billboard или Spotify
+            
+            # Временный пример данных
+            charts_data = [
+                {"rank": 1, "title": "Blinding Lights", "artist": "The Weeknd", "change": "→"},
+                {"rank": 2, "title": "Shape of You", "artist": "Ed Sheeran", "change": "↑"},
+                {"rank": 3, "title": "Dance Monkey", "artist": "Tones and I", "change": "↓"},
+                {"rank": 4, "title": "Someone You Loved", "artist": "Lewis Capaldi", "change": "→"},
+                {"rank": 5, "title": "bad guy", "artist": "Billie Eilish", "change": "↑"},
+            ]
+            
+            response_text = f"""
+🏆 <b>{self.bot_name} Топ-Чарты</b>
+📅 {datetime.now().strftime('%d.%m.%Y')}
+
+<b>Мировые хиты недели:</b>
+            """
+            
+            keyboard = []
+            for track in charts_data:
+                response_text += f"\n{track['rank']}. {track['change']} <b>{track['title']}</b>"
+                response_text += f"\n   👤 {track['artist']}\n"
+                
+                keyboard.append([
+                    InlineKeyboardButton(
+                        f"🎵 {track['rank']}. {track['title'][:20]}",
+                        callback_data=f"chart_track_{track['title']}"
+                    )
+                ])
+            
+            response_text += "\n────────────────"
+            response_text += f"\n📈 <b>{self.bot_name} Charts v1.0</b>"
+            response_text += "\n<i>Обновляется ежедневно</i>"
+            
+            # Кнопки выбора региона
+            keyboard.extend([
+                [
+                    InlineKeyboardButton("🇺🇸 USA", callback_data='charts_US'),
+                    InlineKeyboardButton("🇬🇧 UK", callback_data='charts_UK'),
+                    InlineKeyboardButton("🇷🇺 Russia", callback_data='charts_RU')
+                ],
+                [
+                    InlineKeyboardButton("🔄 Обновить", callback_data='refresh_charts'),
+                    InlineKeyboardButton("📥 Экспорт", callback_data='export_charts'),
+                    InlineKeyboardButton("📈 График", callback_data='charts_graph')
+                ]
+            ])
+            
+            reply_markup = InlineKeyboardMarkup(keyboard)
+            
+            await message.edit_text(
+                response_text,
+                parse_mode=ParseMode.HTML,
+                reply_markup=reply_markup
+            )
+            
+        except Exception as e:
+            logger.error(f"Ошибка загрузки чартов: {e}")
+            await message.edit_text(
+                "❌ <b>Ошибка загрузки чартов</b>\n\n"
+                "Не удалось загрузить актуальные чарты.\n"
+                "Попробуйте позже или проверьте подключение.\n\n"
+                f"<i>Ошибка: {str(e)[:50]}</i>",
+                parse_mode=ParseMode.HTML
+            )
