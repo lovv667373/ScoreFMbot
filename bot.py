@@ -95,3 +95,52 @@ class ScoreFMBot:
             parse_mode=ParseMode.HTML,
             reply_markup=reply_markup
         )
+
+        # Логирование нового пользователя
+        logger.info(f"Новый пользователь: {user.id} - {user.username}")
+        
+    async def help_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+        """Расширенная команда /help для ScoreFM"""
+        help_text = f"""
+📚 <b>Помощь по использованию {self.bot_name}</b>
+
+🎵 <b>Поиск музыки:</b>
+• Введите любое название песни или исполнителя
+• Используйте /search для расширенного поиска
+• Формат: <code>Название Исполнитель</code> или просто <code>Название</code>
+
+📊 <b>Чарты и статистика:</b>
+• /charts - мировые чарты
+• /top [страна] - чарты по странам (US, UK, RU и т.д.)
+• /trending - трендовые треки
+
+⭐ <b>Избранное:</b>
+• Нажмите ❤️ под любой найденной песней
+• /favorites - просмотр коллекции
+• /export_favorites - экспорт в CSV
+
+📈 <b>Анализ данных:</b>
+• /analyze - анализ ваших музыкальных предпочтений
+• /stats - ваша статистика прослушиваний
+• /compare - сравнение с другими пользователями
+
+⚙️ <b>Настройки:</b>
+• /settings - настройки поиска и уведомлений
+• /language - смена языка
+• /notifications - управление уведомлениями
+
+🔧 <b>Технические команды:</b>
+• /status - статус бота и API
+• /report - сообщить о проблеме
+• /feedback - оставить отзыв
+
+📱 <b>Примеры запросов:</b>
+<code>Bohemian Rhapsody</code>
+<code>Billie Eilish bad guy</code>
+<code>The Weeknd Blinding Lights</code>
+
+💎 <b>ScoreFM Features:</b>
+• Работает на Genius API
+• База данных SQLite для сохранения настроек
+• Умный анализ музыкальных данных
+• Регулярные обновления чартов
