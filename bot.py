@@ -162,3 +162,78 @@ class ScoreFMBot:
             disable_web_page_preview=True
         )
     
+    async def search_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+        """Команда /search с улучшенным интерфейсом"""
+        await update.message.reply_text(
+            f"🔍 <b>{self.bot_name} Поиск</b>\n\n"
+            "Введите название песни, альбома или исполнителя:\n\n"
+            "<i>Примеры:</i>\n"
+            "• <code>Imagine Dragons Believer</code>\n"
+            "• <code>Taylor Swift 1989</code>\n"
+            "• <code>Queen</code>\n\n"
+            "Или выберите категорию поиска:",
+            parse_mode=ParseMode.HTML,
+            reply_markup=InlineKeyboardMarkup([
+                [
+                    InlineKeyboardButton("🎵 По названию", callback_data='search_by_title'),
+                    InlineKeyboardButton("👤 По исполнителю", callback_data='search_by_artist')
+                ],
+                [
+                    InlineKeyboardButton("💿 По альбому", callback_data='search_by_album'),
+                    InlineKeyboardButton("📅 По году", callback_data='search_by_year')
+                ],
+                [InlineKeyboardButton("❌ Отмена", callback_data='cancel')]
+            ])
+        )
+        return SEARCH
+    
+    async def handle_search(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+        """Улучшенный обработчик поиска с брендированием"""
+        query = update.message.text.strip()
+        
+        if not query or len(query) < 2:
+            await update.message.reply_text(
+                "⚠️ Запрос слишком короткий. Введите минимум 2 символа."
+            )
+            return
+        
+        # Показываем красивый статус поиска
+        status_message = await update.message.reply_text(
+            f"🔎 <b>{self.bot_name} ищет:</b>\n"
+            f"<i>{query}</i>\n\n"
+            "⏳ Обработка запроса через Genius API...",
+            parse_mode=ParseMode.HTML
+        )
+        
+        try:
+            # Получаем настройки пользователя
+            user_id = update.effective_user.id
+            settings = db.get_user_settings(user_id)
+            limit = settings['max_results'] if settings else Config.MAX_SEARCH_RESULTS
+            
+            # Выполняем поиск через Genius API
+            songs = api_handler.search_songs_genius(query, limit)
+            
+            if not songs:
+                await status_message.edit_text(
+                    f"❌ <b>Результаты поиска</b>\n\n"
+                    f"По запросу '<i>{query}</i>' ничего не найдено.\n\n"
+                    "<b>Рекомендации:</b>\n"
+                    "• Проверьте правильность написания\n"
+                    "• Попробуйте английское название\n"
+                    "• Используйте только ключевые слова\n"
+                    "• Или попробуйте другого исполнителя",
+                    parse_mode=ParseMode.HTML
+                )
+                return
+            
+            # Сохраняем историю поиска
+            db.add_search_history(user_id, query, len(songs))
+            
+            # Формируем ответ с брендированием
+            response_text = f"""
+🎵 <b>{self.bot_name} нашел:</b> <i>{query}</i>
+
+📊 <b>Найдено песен:</b> {len(songs)}
+🔗 <b>Источник:</b> Genius API
+            """
